@@ -3,7 +3,7 @@
 flask>=3.1.3,<4
 werkzeug>=3.1.9,<4
 openpyxl>=3.1.5,<4
-gunicorn>=23,<24
+gunicorn>=27.0.1,<28
 # Compression des réponses (la liste des adresses passe de plusieurs Mo à quelques centaines de Ko)
 flask-compress>=1.26,<2
 # Chiffrement du mot de passe de la boîte mail (Fernet) et notifications sur le téléphone
