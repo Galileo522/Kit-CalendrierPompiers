@@ -1,0 +1,24 @@
+# Données d'une caserne : base, clé secrète, code d'installation, exports. À ne JAMAIS publier.
+data/
+data_*/
+*.db
+*.db-wal
+*.db-shm
+secret.key
+code_installation.txt
+*.xlsx
+# Environnement Python et fichiers temporaires
+venv/
+__pycache__/
+*.pyc
+# Fichiers laissés par les scripts de mise en ligne et les essais
+sauvegardes/
+version_precedente.tgz
+*.bak
+*.log
+donnees_personnelles_*.json
+.env
+# Clé publique de chiffrement des sauvegardes, propre à chaque caserne
+pi/destinataire_age.txt
+cle-calendrier*.txt
+vapid.pem

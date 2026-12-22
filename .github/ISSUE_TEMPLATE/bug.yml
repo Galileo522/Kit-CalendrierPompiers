@@ -1,0 +1,26 @@
+name: Signaler un problème
+description: Quelque chose ne marche pas comme prévu
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Aucune donnée réelle ici** : ni adresse d'habitant, ni nom, ni téléphone, ni capture d'écran qui en montre. Ce ticket est public.
+  - type: textarea
+    id: faits
+    attributes:
+      label: Que s'est-il passé ?
+      description: Ce que vous faisiez, ce que vous attendiez, et ce que vous avez vu (message d'erreur compris).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version du logiciel
+      description: En bas de l'onglet Réglages.
+      placeholder: "0.1.0"
+  - type: input
+    id: appareil
+    attributes:
+      label: Appareil et navigateur
+      placeholder: iPhone 13, Safari

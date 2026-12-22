@@ -1,0 +1,19 @@
+name: Proposer une idée
+description: Une amélioration ou une nouvelle fonction
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Aucune donnée réelle ici** : ni adresse d'habitant, ni nom, ni téléphone, ni capture d'écran qui en montre. Ce ticket est public.
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Quel est le besoin ?
+      description: Dans quelle situation, pendant la tournée ou à la trésorerie, cela vous aiderait-il ?
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: Votre idée

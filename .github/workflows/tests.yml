@@ -1,0 +1,32 @@
+# Lance tous les tests à chaque modification et à chaque proposition de code.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Installer les bibliothèques
+        run: |
+          python -m pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - name: Vérifier les fins de ligne (LF) des scripts
+        run: |
+          if git ls-files --eol -- '*.sh' '*.service' '*.py' | grep -E 'i/(crlf|mixed)'; then exit 1; fi
+      - name: Lancer les tests
+        run: python tests/lancer_tests.py

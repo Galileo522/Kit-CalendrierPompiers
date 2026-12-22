@@ -1,0 +1,11 @@
+# Propose les mises à jour des bibliothèques Python et des actions GitHub.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

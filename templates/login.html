@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titre }} — Connexion</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#c62828">
+<link rel="apple-touch-icon" href="/static/icones/apple-touch-icon.png">
+<style>
+body{font-family:system-ui,sans-serif;background:#c62828;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
+form{background:#fff;padding:24px;border-radius:12px;width:min(90vw,340px);box-shadow:0 4px 20px #0004}
+h1{margin:0 0 16px;color:#c62828;text-align:center;font-size:1.4rem}
+label{display:block;font-size:.85rem;color:#555;margin:0 0 4px}
+input,button{width:100%;padding:12px;font:inherit;border-radius:8px;box-sizing:border-box}
+input{border:1px solid #bbb;margin-bottom:12px}
+button{background:#c62828;color:#fff;border:0;font-weight:600;cursor:pointer}
+.sous{margin:-8px 0 16px;text-align:center;color:#555}
+.err{color:#c62828;text-align:center}
+.aide{font-size:.8rem;color:#666;text-align:center;margin:12px 0 0}
+.lien{display:block;margin-top:14px;text-align:center;font-size:.85rem;color:#555}
+</style>
+</head>
+<body>
+<form method="post">
+  <h1>🚒 {{ titre }}</h1>
+  {% if caserne %}<p class="sous">{{ caserne }}</p>{% endif %}
+  {% if erreur %}<p class="err">{{ erreur }}</p>{% endif %}
+  <label for="identifiant">Identifiant</label>
+  <input type="text" id="identifiant" name="identifiant" value="{{ identifiant or '' }}" autocomplete="username" autocapitalize="none" spellcheck="false" {% if not identifiant %}autofocus {% endif %}required>
+  <label for="mdp">Mot de passe</label>
+  <input type="password" id="mdp" name="mdp" autocomplete="current-password" {% if identifiant %}autofocus {% endif %}required>
+  <button>Se connecter</button>
+  <p class="aide">Pas encore de compte, ou mot de passe oublié ? Demandez-le à l'administrateur de la caserne.</p>
+  <a class="lien" href="/confidentialite">Données personnelles</a>
+  {% if code_source %}<a class="lien" href="{{ code_source }}" rel="noopener">Logiciel libre (AGPL) · code source</a>{% endif %}
+</form>
+</body>
+</html>

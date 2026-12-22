@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titre }} — Données personnelles</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f3f3f3;color:#222;margin:0;line-height:1.5}
+header{background:#c62828;color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:1.25rem}
+main{max-width:760px;margin:0 auto;padding:16px}
+section{background:#fff;border-radius:10px;padding:14px 18px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+h2{font-size:1.05rem;margin:0 0 8px;color:#c62828}
+ul{margin:0;padding-left:20px}
+.petit{color:#666;font-size:.85rem}
+</style>
+</head>
+<body>
+<header><h1>🚒 {{ titre }} — vos données personnelles</h1></header>
+<main>
+<section>
+  <h2>Qui est responsable ?</h2>
+  <p>Ce site sert à organiser la tournée des calendriers <b>{{ caserne }}</b>, qui est
+  responsable des données qu'il contient.
+  {% if contact %}Pour toute question ou pour exercer vos droits : <b>{{ contact }}</b>.
+  {% else %}Pour toute question ou pour exercer vos droits, adressez-vous à un membre de
+  l'équipe qui vous a rendu visite.{% endif %}</p>
+</section>
+<section>
+  <h2>Quelles données, pour quoi faire ?</h2>
+  <ul>
+    <li><b>Les adresses du secteur</b> (issues de la Base Adresse Nationale, publique) et
+      le résultat du passage (vendu, à repasser, refus) : pour organiser la tournée et ne
+      pas sonner deux fois chez vous.</li>
+    <li><b>Le montant et le moyen de paiement</b> de votre achat : pour la comptabilité.</li>
+    <li>Si vous achetez un calendrier sans habiter le secteur : <b>votre nom et votre
+      prénom</b>, et seulement si vous les donnez, votre téléphone, votre e-mail et votre
+      adresse.</li>
+    <li>Pour une entreprise : son nom et, si vous les donnez, les coordonnées d'un contact.</li>
+    {% if recus %}<li><b>Votre e-mail, si vous demandez un reçu</b> : il ne sert qu'à vous
+      l'envoyer.</li>{% endif %}
+    {% if seuil %}<li>Les dons importants peuvent recevoir un <b>courrier de
+      remerciement</b>.</li>{% endif %}
+    <li>Les membres de l'équipe peuvent noter un court commentaire pratique sur une adresse
+      (par exemple « repasser après 18 h »). Il ne doit contenir aucune information sur
+      votre santé, votre âge, vos absences ou votre vie privée.</li>
+  </ul>
+  <p class="petit">Base légale : l'intérêt légitime de l'amicale à organiser sa collecte ;
+  pour le reçu par e-mail, votre demande.</p>
+</section>
+<section>
+  <h2>Qui y a accès ?</h2>
+  <p>Seuls les membres de l'équipe qui font la tournée et la trésorerie, avec un mot de
+  passe. Les données sont gardées sur un ordinateur de l'amicale. Elles ne sont
+  <b>ni vendues, ni données, ni utilisées pour de la publicité</b>.</p>
+</section>
+<section>
+  <h2>Combien de temps ?</h2>
+  <p>Les noms, téléphones et e-mails sont effacés au plus tard <b>{{ mois }} mois</b>
+  après la fin de la tournée. Restent les adresses, les montants et les moyens de
+  paiement, nécessaires aux comptes de l'amicale, et éventuellement les commentaires
+  pratiques sur une adresse, pour préparer la tournée suivante. Vous pouvez demander à
+  tout moment l'effacement de ce qui vous concerne.</p>
+</section>
+<section>
+  <h2>Vos droits</h2>
+  <p>Vous pouvez demander à voir vos données, à les corriger ou à les faire effacer, et
+  vous opposer à leur utilisation{% if contact %} en écrivant à <b>{{ contact }}</b>{% endif %}.
+  Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL
+  (www.cnil.fr).</p>
+</section>
+<p class="petit">Le reçu éventuel n'est pas un reçu fiscal : un calendrier étant une
+contrepartie, son achat n'ouvre pas droit à réduction d'impôt.</p>
+</main>
+</body>
+</html>

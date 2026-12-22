@@ -1,0 +1,6 @@
+# Fins de ligne LF partout, même sous Windows : sinon les scripts du Pi ne se lancent plus et les
+# empreintes de Leaflet et Chart.js ne correspondent plus (carte et graphiques bloqués).
+* text=auto eol=lf
+# Copies exactes des bibliothèques officielles : aucune conversion
+static/vendor/** -text
+*.png binary

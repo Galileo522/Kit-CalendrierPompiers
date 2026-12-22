@@ -1,0 +1,96 @@
+# =====================================================================================
+#  CALENDRIER.SERVICE : faire tourner le logiciel en permanence sur le Pi (systemd)
+# =====================================================================================
+#  systemd est le gestionnaire de services de Linux : il lance le logiciel au démarrage
+#  du Pi, le relance s'il plante, et garde ses messages dans le journal.
+#  Installation sur le Pi :
+#    sudo cp calendrier.service /etc/systemd/system/calendrier.service
+#    sudo systemctl daemon-reload                  (relire la liste des services)
+#    sudo systemctl enable --now calendrier    (lancer maintenant et à chaque démarrage)
+#  Commandes utiles :
+#    sudo systemctl status calendrier          état du service
+#    sudo systemctl restart calendrier         redémarrer (après une mise à jour)
+#    sudo journalctl -u calendrier -n 50       les 50 derniers messages (code
+#                                                  d'installation, requêtes lentes, erreurs)
+#  Exemple pour un compte « pi » : adaptez User et les chemins à votre installation.
+
+[Unit]
+Description=Calendrier des sapeurs-pompiers
+# Démarrer une fois le réseau prêt
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Le compte qui fait tourner le logiciel : jamais root (s'il y avait une faille, l'attaquant
+# n'aurait que les droits de ce compte). Le mieux : un compte réservé au logiciel, sans
+# mot de passe ni shell, qui n'a accès à rien d'autre sur le Pi (voir INSTALLATION.md) :
+#   sudo useradd --system --home-dir /opt/calendrier --shell /usr/sbin/nologin calendrier
+User=pi
+WorkingDirectory=/home/pi/calendrier
+
+# Réglages passés au logiciel (variables d'environnement, voir le haut de app.py) :
+#   CAL_DERRIERE_PROXY=1  le logiciel est derrière Tailscale : l'IP des visiteurs est lue
+#                         dans l'en-tête ajouté par Tailscale (sinon tous les visiteurs
+#                         sembleraient venir de 127.0.0.1)
+#   CAL_ORIGINE           à décommenter si les enregistrements sont refusés avec « Requête
+#                         refusée : elle ne vient pas de ce site » (adresse exacte du site)
+Environment=CAL_DERRIERE_PROXY=1
+#   CAL_INSTANCE          nom court de cette caserne si plusieurs tournent sur le même Pi
+#                         (ex. « caserne2 ») : leurs cookies de connexion restent séparés
+#Environment=CAL_INSTANCE=caserne1
+#Environment=CAL_ORIGINE=https://calendrier.exemple.fr
+#   CAL_CODE_SOURCE       adresse du dépôt du code source, affichée dans l'appli (licence
+#                         AGPL : obligatoire si vous mettez en ligne une version modifiée)
+#Environment=CAL_CODE_SOURCE=https://github.com/votre-compte/votre-version
+#   CAL_OVERPASS          serveurs OpenStreetMap (Overpass) pour le plan des rues, séparés
+#                         par des espaces, essayés dans l'ordre
+#   CAL_WFS_IGN           service de secours de l'IGN (BD TOPO) pour le plan des rues
+#Environment="CAL_OVERPASS=https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter"
+#Environment=CAL_WFS_IGN=https://data.geopf.fr/wfs/ows
+
+# gunicorn : le serveur web « de production » qui charge app.py (l'objet « app »).
+#   --preload       charge le code une seule fois avant de démarrer
+#   -w 1            un seul processus : le compteur d'essais ratés (en mémoire) reste unique
+#   --threads 8     8 requêtes traitées en parallèle dans ce processus
+#   -b 127.0.0.1:8000  écoute seulement sur le Pi lui-même ; Tailscale fait le relais
+#   --timeout 120   un téléchargement d'adresses peut prendre du temps
+ExecStart=/home/pi/calendrier/venv/bin/gunicorn --preload -w 1 --threads 8 -b 127.0.0.1:8000 --timeout 120 app:app
+
+# En cas d'arrêt inattendu, relancer après 3 secondes.
+Restart=always
+RestartSec=3
+
+# Bac à sable : même si une faille était exploitée, le logiciel ne pourrait ni
+# devenir root, ni modifier le système, ni lire les autres dossiers personnels (clés SSH,
+# agenda…), ni ouvrir autre chose que des connexions réseau ordinaires.
+# Il ne voit que son propre dossier, en lecture seule, et n'écrit que dans data/ et
+# sauvegardes/. Vérifier la note de sécurité : systemd-analyze security calendrier
+# Si le service ne démarre plus après une mise à jour du système, commentez ce bloc et
+# signalez-le (journalctl -u calendrier dira quelle protection gêne).
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/pi/calendrier
+BindPaths=/home/pi/calendrier/data -/home/pi/calendrier/sauvegardes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+
+[Install]
+# Démarrer avec le système (cible « multi-utilisateur » = démarrage normal).
+WantedBy=multi-user.target

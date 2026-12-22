@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation — Calendrier des sapeurs-pompiers</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
+<style>
+:root{--rouge:#c62828}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+table.comptes{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:.95rem}
+table.comptes td,table.comptes th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}
+table.comptes code{font-size:1.05rem;letter-spacing:.03em}
+@media print{body *{visibility:hidden}#comptes-crees,#comptes-crees *{visibility:visible}#comptes-crees{position:absolute;left:0;top:0;width:100%}#imprimer-comptes{display:none}}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f3f3;color:#222}
+header{background:var(--rouge);color:#fff;padding:12px 16px}
+header h1{margin:0;font-size:1.25rem}
+main{max-width:640px;margin:0 auto;padding:12px}
+.etapes{display:flex;gap:4px;margin:4px 0 12px}
+.etapes span{flex:1;height:6px;border-radius:3px;background:#ddd}
+.etapes span.faite{background:var(--rouge)}
+.bloc{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 3px #0002}
+h2{margin:0 0 6px;font-size:1.2rem}
+p.aide{color:#555;margin:0 0 12px;font-size:.92rem}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input,textarea,button{font:inherit}
+input[type=text],input[type=search],input[type=password],textarea{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px}
+button{cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:8px;padding:10px 14px}
+button:disabled{opacity:.6;cursor:wait}
+.navigation{display:flex;gap:8px;margin-top:18px}
+.navigation .suivant{flex:1;background:var(--rouge);color:#fff;border:0;font-weight:600;padding:13px}
+.res{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin-top:4px}
+.res small{color:#666}
+.puce{display:inline-flex;align-items:center;gap:6px;background:#ffebee;border:1px solid #ef9a9a;border-radius:16px;padding:5px 6px 5px 12px;margin:4px 4px 0 0}
+.puce button{border:0;background:none;padding:0 6px;font-size:1rem;line-height:1}
+.cases{display:flex;flex-wrap:wrap;gap:8px}
+.cases label{margin:0;font-weight:500;border:2px solid #1565c0;color:#1565c0;border-radius:10px;padding:8px 12px;display:flex;gap:6px;align-items:center}
+.ligne{display:flex;gap:8px}
+.ligne input{flex:1}
+.msg{margin-top:10px;font-weight:600}
+.msg.err{color:var(--rouge)}
+.msg.ok{color:#2e7d32}
+.recap{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;line-height:1.4}
+.import{padding:8px 0;border-bottom:1px solid #eee}
+code{background:#f5f5f5;padding:2px 6px;border-radius:4px}
+#carte-perimetre{height:380px;border-radius:8px;margin-top:8px;border:1px solid #bbb}
+.boutons{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.boutons .valider{background:var(--rouge);color:#fff;border:0;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>🚒 Installation du logiciel de tournée des calendriers</h1></header>
+<main>
+  <div class="etapes" id="etapes"></div>
+
+  <!-- 0. Code d'installation -->
+  <section class="bloc etape" data-etape="0">
+    <h2>Bienvenue 👋</h2>
+    <p class="aide">Quelques questions pour adapter le logiciel à votre caserne : ses communes, ses pompiers et les accès. Comptez 5 minutes.</p>
+    <p class="aide">Pour commencer, saisissez le <b>code d'installation</b> affiché dans le terminal où le logiciel a été lancé (il est aussi dans le fichier <code>data/code_installation.txt</code>). Il empêche un inconnu de configurer le site à votre place.</p>
+    <label for="code">Code d'installation</label>
+    <input type="text" id="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="msg" id="msg-0"></div>
+    <div class="navigation"><button type="button" class="suivant" data-suivant>Commencer</button></div>
+  </section>
+
+  <!-- 1. Caserne et communes -->
+  <section class="bloc etape" data-etape="1" hidden>
+    <h2>Votre secteur</h2>
+    <p class="aide">Les adresses de votre secteur seront téléchargées depuis la Base Adresse Nationale à la fin de l'installation. Deux façons de le définir :</p>
+    <div class="cases" id="choix-mode">
+      <label><input type="radio" name="mode-secteur" value="communes" checked> 🏘️ Communes entières</label>
+      <label><input type="radio" name="mode-secteur" value="perimetre"> ✏️ Tracer le périmètre</label>
+    </div>
+    <p class="aide" id="aide-communes" style="margin-top:12px">Ajoutez la ou les communes où vous passez aux portes.</p>
+    <p class="aide" id="aide-perimetre" style="margin-top:12px" hidden>Centrez la carte sur votre secteur (recherchez une commune ci-dessous), puis <b>touchez la carte pour poser les points du contour</b>, dans l'ordre, en faisant le tour. Le contour se referme tout seul. Seules les adresses <b>à l'intérieur</b> seront gardées, même si le tracé coupe une commune.</p>
+    <label for="recherche-commune" id="label-recherche">Rechercher une commune</label>
+    <input type="search" id="recherche-commune" placeholder="Nom ou code postal, ex : Brest ou 29200" autocomplete="off">
+    <div id="resultats-communes"></div>
+    <div id="bloc-perimetre" hidden>
+      <div id="carte-perimetre"></div>
+      <div class="boutons">
+        <button type="button" id="pt-annuler">↶ Dernier point</button>
+        <button type="button" id="pt-effacer">🗑️ Tout effacer</button>
+        <button type="button" id="pt-valider" class="valider">✔ Trouver les communes</button>
+      </div>
+      <p class="aide" id="info-perimetre" style="margin-top:8px"></p>
+    </div>
+    <label id="label-communes">Communes du secteur</label>
+    <div id="communes"><p class="aide">Aucune commune pour l'instant.</p></div>
+    <label for="caserne">Nom de la caserne (affiché en haut de l'écran)</label>
+    <input type="text" id="caserne" maxlength="80" placeholder="Ex : Sapeurs-pompiers de Brest">
+    <label for="titre">Titre de la campagne</label>
+    <input type="text" id="titre" maxlength="60" value="{{ titre }}">
+    <div class="msg" id="msg-1"></div>
+    <div class="navigation"><button type="button" data-retour>Retour</button><button type="button" class="suivant" data-suivant>Suivant</button></div>
+  </section>
+
+  <!-- 2. Pompiers -->
+  <section class="bloc etape" data-etape="2" hidden>
+    <h2>Les pompiers</h2>
+    <p class="aide">Un nom par ligne (par exemple « DUPONT Jean »). Chacun aura son compte, avec un mot de passe provisoire que le logiciel vous donnera à la fin. Vous pourrez ajouter ou désactiver des comptes plus tard dans Réglages › Comptes.</p>
+    <label for="pompiers">Liste des pompiers</label>
+    <textarea id="pompiers" rows="12" placeholder="DUPONT J&#10;MARTIN C&#10;…"></textarea>
+    <p class="aide" id="nb-pompiers"></p>
+    <div class="msg" id="msg-2"></div>
+    <div class="navigation"><button type="button" data-retour>Retour</button><button type="button" class="suivant" data-suivant>Suivant</button></div>
+  </section>
+
+  <!-- 3. Paiements -->
+  <section class="bloc etape" data-etape="3" hidden>
+    <h2>Moyens de paiement</h2>
+    <p class="aide">Ceux que vos pompiers acceptent aux portes.</p>
+    <div class="cases" id="paiements">
+      {% for p in paiements %}<label><input type="checkbox" value="{{ p }}" checked> {{ p }}</label>{% endfor %}
+    </div>
+    <div class="ligne" style="margin-top:10px">
+      <input type="text" id="paiement-autre" maxlength="20" placeholder="Autre, ex : virement">
+      <button type="button" id="ajouter-paiement">Ajouter</button>
+    </div>
+    <div class="msg" id="msg-3"></div>
+    <div class="navigation"><button type="button" data-retour>Retour</button><button type="button" class="suivant" data-suivant>Suivant</button></div>
+  </section>
+
+  <!-- 4. Compte administrateur -->
+  <section class="bloc etape" data-etape="4" hidden>
+    <h2>Votre compte administrateur</h2>
+    <p class="aide">L'administrateur crée les comptes, affecte les tournées et accède aux réglages, aux bilans, à l'export et aux données personnelles. Le site est accessible depuis Internet : choisissez une petite phrase longue, que vous seul connaissez.</p>
+    <label for="admin-nom">Votre nom</label>
+    <input type="text" id="admin-nom" maxlength="40" list="noms-pompiers" placeholder="Tel qu'il apparaît dans la liste des pompiers">
+    <datalist id="noms-pompiers"></datalist>
+    <label for="admin-identifiant">Votre identifiant de connexion (vide = proposé à partir du nom)</label>
+    <input type="text" id="admin-identifiant" maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="username">
+    <label for="mdp">Votre mot de passe ({{ longueur_min }} caractères minimum)</label>
+    <input type="password" id="mdp" autocomplete="new-password">
+    <label for="mdp2">Le même, pour vérifier</label>
+    <input type="password" id="mdp2" autocomplete="new-password">
+    <div class="msg" id="msg-4"></div>
+    <div class="navigation"><button type="button" data-retour>Retour</button><button type="button" class="suivant" data-suivant>Suivant</button></div>
+  </section>
+
+  <!-- 5. Récapitulatif -->
+  <section class="bloc etape" data-etape="5" hidden>
+    <h2>Récapitulatif</h2>
+    <div class="recap" id="recap"></div>
+    <div class="msg" id="msg-5"></div>
+    <div class="navigation"><button type="button" data-retour>Retour</button><button type="button" class="suivant" data-suivant>Terminer l'installation</button></div>
+  </section>
+
+  <!-- 6. Adresses -->
+  <section class="bloc etape" data-etape="6" hidden>
+    <h2>Téléchargement des adresses</h2>
+    <p class="aide">Le logiciel est installé ✔. Il récupère maintenant les adresses de vos communes depuis la Base Adresse Nationale.{% if adresses_existantes %} {{ adresses_existantes }} adresses étaient déjà présentes : elles sont gardées, sans doublons.{% endif %}</p>
+    <div id="imports"></div>
+    <div id="comptes-crees" hidden>
+      <h3>Les comptes de l'équipe</h3>
+      <p class="aide">Remettez à chacun son identifiant et son mot de passe <b>provisoire</b> (en main propre, pas dans un groupe) : il choisira le sien à sa première connexion. Cette liste n'est affichée qu'une fois : imprimez-la ou notez-la maintenant. Un mot de passe oublié se remplace dans Réglages › Comptes.</p>
+      <table class="comptes"><thead><tr><th>Pompier</th><th>Identifiant</th><th>Mot de passe provisoire</th></tr></thead><tbody id="liste-comptes-crees"></tbody></table>
+      <button type="button" id="imprimer-comptes">Imprimer la liste</button>
+    </div>
+    <p class="aide" id="secours" hidden>Si un téléchargement échoue, vous pourrez le relancer dans Réglages, ou importer à la main le fichier CSV de la commune (téléchargeable sur adresse.data.gouv.fr) dans l'onglet Adresses.</p>
+    <div class="navigation"><button type="button" class="suivant" id="ouvrir" disabled>Ouvrir le logiciel</button></div>
+  </section>
+</main>
+
+<script nonce="{{ nonce }}">
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const MIN = {{ longueur_min }};
+const NB_ETAPES = 7;
+let etape = 0, communes = [], trouvees = [], caserneModifiee = false;
+// Périmètre tracé : points [lat, lon] ; communesPerimetre = résultat de « Trouver les communes »
+let mode = 'communes', points = [], perimetreValide = false;
+
+function message(n, texte, erreur) { const e = $('msg-' + n); e.textContent = texte; e.className = 'msg ' + (erreur ? 'err' : 'ok'); }
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || 'Erreur ' + r.status);
+  return j;
+}
+const json = corps => ({method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+
+function aller(n) {
+  etape = n;
+  document.querySelectorAll('.etape').forEach(s => s.hidden = +s.dataset.etape !== n);
+  $('etapes').innerHTML = Array.from({length: NB_ETAPES}, (_, i) => `<span class="${i <= n ? 'faite' : ''}"></span>`).join('');
+  window.scrollTo(0, 0);
+  const premier = document.querySelector(`.etape[data-etape="${n}"] input, .etape[data-etape="${n}"] textarea`);
+  if (premier) premier.focus();
+}
+
+// « Sapeurs-pompiers de Brest », « d'Angers », « du Mans »
+function de(nom) {
+  if (nom.startsWith('Le ')) return 'du ' + nom.slice(3);
+  if (nom.startsWith('Les ')) return 'des ' + nom.slice(4);
+  return (/^[AEIOUYÂÉÈÊÎÔÛ]/i.test(nom) ? "d'" : 'de ') + nom;
+}
+
+/* Étape 1 : communes */
+function afficherCommunes() {
+  $('communes').innerHTML = communes.length
+    ? communes.map((c, i) => `<span class="puce">${esc(c.nom)} <small>${esc(c.codes_postaux.join(', '))}</small><button type="button" data-retirer="${i}" title="Retirer">✖</button></span>`).join('')
+    : '<p class="aide">Aucune commune pour l\'instant.</p>';
+  if (!caserneModifiee) $('caserne').value = communes.length ? 'Sapeurs-pompiers ' + de(communes[0].nom) : '';
+}
+let minuteur = null;
+$('recherche-commune').addEventListener('input', () => {
+  clearTimeout(minuteur);
+  minuteur = setTimeout(async () => {
+    const q = $('recherche-commune').value.trim();
+    if (q.length < 2) { $('resultats-communes').innerHTML = ''; return; }
+    try {
+      trouvees = await api('/api/communes?q=' + encodeURIComponent(q));
+      $('resultats-communes').innerHTML = trouvees.map((c, i) => `<button type="button" class="res" data-i="${i}"><span>➕ <b>${esc(c.nom)}</b></span><small>${esc(c.departement)} · ${esc(c.codes_postaux.join(', '))}</small></button>`).join('')
+        || '<p class="aide">Aucune commune trouvée.</p>';
+    } catch (err) { $('resultats-communes').innerHTML = `<p class="msg err">${esc(err.message)}</p>`; }
+  }, 300);
+});
+$('resultats-communes').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const c = trouvees[+b.dataset.i];
+  if (mode === 'perimetre') {                 // en mode périmètre : on centre la carte
+    $('resultats-communes').innerHTML = ''; $('recherche-commune').value = '';
+    if (c.lat != null) carte.setView([c.lat, c.lon], 14);
+    return;
+  }
+  if (!communes.some(x => x.code === c.code)) communes.push(c);
+  $('resultats-communes').innerHTML = ''; $('recherche-commune').value = '';
+  afficherCommunes(); message(1, '');
+  $('recherche-commune').focus();
+});
+$('communes').addEventListener('click', e => {
+  const b = e.target.closest('[data-retirer]'); if (!b) return;
+  communes.splice(+b.dataset.retirer, 1); afficherCommunes();
+});
+$('caserne').addEventListener('input', () => { caserneModifiee = true; });
+
+/* Étape 1 bis : tracer le périmètre sur une carte (Plan IGN) */
+const carte = L.map('carte-perimetre').setView([46.6, 2.4], 5);
+L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
+  + '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png'
+  + '&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+  {maxZoom: 19, maxNativeZoom: 18, attribution: '&copy; IGN Plan IGN'}).addTo(carte);
+const calque = L.layerGroup().addTo(carte);
+function dessinerPerimetre() {
+  calque.clearLayers();
+  if (points.length >= 2) L.polygon(points, {color: '#c62828', weight: 3, fillOpacity: 0.12}).addTo(calque);
+  points.forEach((p, i) => L.circleMarker(p, {radius: i ? 5 : 7, color: '#c62828', fillColor: '#fff', fillOpacity: 1, weight: 2}).addTo(calque));
+  $('info-perimetre').textContent = !points.length ? 'Aucun point : touchez la carte pour commencer.'
+    : points.length < 3 ? `${points.length} point(s) : il en faut au moins 3.`
+    : perimetreValide ? `${points.length} points · ${communes.length} commune(s) concernée(s).`
+    : `${points.length} points. Quand le contour est fini : « Trouver les communes ».`;
+}
+// Tout changement du tracé oblige à relancer « Trouver les communes »
+function traceModifie() { perimetreValide = false; communes = []; afficherCommunes(); dessinerPerimetre(); }
+carte.on('click', e => {
+  if (points.length >= 80) return message(1, '80 points au maximum.', true);
+  points.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); traceModifie();
+});
+$('pt-annuler').addEventListener('click', () => { points.pop(); traceModifie(); });
+$('pt-effacer').addEventListener('click', () => { if (!points.length || confirm('Effacer tout le tracé ?')) { points = []; traceModifie(); } });
+$('pt-valider').addEventListener('click', async () => {
+  if (points.length < 3) return message(1, 'Posez au moins 3 points sur la carte.', true);
+  $('pt-valider').disabled = true;
+  message(1, '⏳ Recherche des communes du périmètre…');
+  try {
+    const j = await api('/api/installation/perimetre', json({points}));
+    communes = j.communes; perimetreValide = true;
+    afficherCommunes(); dessinerPerimetre();
+    message(1, `✔ ${communes.length} commune(s) touchée(s) par le périmètre. Seules les adresses à l'intérieur seront gardées.`);
+  } catch (err) { message(1, err.message, true); }
+  finally { $('pt-valider').disabled = false; }
+});
+document.querySelectorAll('input[name=mode-secteur]').forEach(r => r.addEventListener('change', () => {
+  if (!r.checked) return;
+  mode = r.value;
+  const p = mode === 'perimetre';
+  $('bloc-perimetre').hidden = !p; $('aide-perimetre').hidden = !p; $('aide-communes').hidden = p;
+  $('label-recherche').textContent = p ? 'Centrer la carte sur une commune' : 'Rechercher une commune';
+  $('label-communes').textContent = p ? 'Communes concernées par le périmètre' : 'Communes du secteur';
+  communes = []; perimetreValide = false; afficherCommunes(); message(1, '');
+  if (p) { setTimeout(() => carte.invalidateSize(), 50); dessinerPerimetre(); }
+}));
+
+/* Étape 2 : pompiers */
+const nomsPompiers = () => [...new Set($('pompiers').value.split('\n').map(n => n.trim().replace(/\s+/g, ' ')).filter(Boolean))];
+$('pompiers').addEventListener('input', () => {
+  const noms = nomsPompiers(), n = noms.length;
+  $('nb-pompiers').textContent = n ? `${n} pompier(s)` : '';
+  $('noms-pompiers').innerHTML = noms.map(x => `<option value="${esc(x)}">`).join('');
+});
+
+/* Étape 3 : paiements */
+const paiementsChoisis = () => [...document.querySelectorAll('#paiements input:checked')].map(i => i.value);
+$('ajouter-paiement').addEventListener('click', () => {
+  const p = $('paiement-autre').value.trim(); if (!p) return;
+  $('paiements').insertAdjacentHTML('beforeend', `<label><input type="checkbox" value="${esc(p)}" checked> ${esc(p)}</label>`);
+  $('paiement-autre').value = '';
+});
+
+/* Validation de chaque étape avant de passer à la suivante */
+const verifications = {
+  0: async () => {
+    const code = $('code').value.trim();
+    if (!code) throw new Error("Saisissez le code d'installation.");
+    await api('/api/installation/code', json({code}));
+  },
+  1: async () => {
+    if (mode === 'perimetre' && !perimetreValide) throw new Error('Tracez le périmètre puis touchez « Trouver les communes ».');
+    if (!communes.length) throw new Error('Ajoutez au moins une commune.');
+    if (!$('caserne').value.trim()) throw new Error('Indiquez le nom de la caserne.');
+  },
+  2: async () => { if (!nomsPompiers().length) throw new Error('Indiquez au moins un pompier.'); },
+  3: async () => { if (!paiementsChoisis().length) throw new Error('Choisissez au moins un moyen de paiement.'); },
+  4: async () => {
+    const m = $('mdp').value;
+    if (!$('admin-nom').value.trim()) throw new Error('Indiquez votre nom.');
+    if (m.length < MIN) throw new Error(`Mot de passe : ${MIN} caractères minimum.`);
+    if (m !== $('mdp2').value) throw new Error('Les deux mots de passe ne sont pas identiques.');
+    recapituler();
+  },
+  5: async () => {
+    const j = await api('/api/installation/terminer', json({
+      caserne: $('caserne').value, titre: $('titre').value, communes: communes.map(c => c.code),
+      perimetre: mode === 'perimetre' ? points : null,
+      pompiers: nomsPompiers(), paiements: paiementsChoisis(),
+      admin: {nom: $('admin-nom').value.trim(), identifiant: $('admin-identifiant').value.trim(), mot_de_passe: $('mdp').value}}));
+    ['mdp', 'mdp2'].forEach(id => $(id).value = '');
+    afficherComptesCrees(j.comptes || []);
+    setTimeout(importerAdresses, 0);
+  },
+};
+function recapituler() {
+  const p = nomsPompiers();
+  const lignes = [['Caserne', $('caserne').value], ['Campagne', $('titre').value],
+    ['Communes', communes.map(c => c.nom).join(', ')],
+    ...(mode === 'perimetre' ? [['Périmètre', `tracé à la main (${points.length} points) : seules les adresses à l'intérieur seront gardées`]] : []),
+    ['Pompiers', `${p.length} : ${p.slice(0, 6).join(', ')}${p.length > 6 ? '…' : ''}`],
+    ['Paiements', paiementsChoisis().join(', ')], ['Administrateur', `${$('admin-nom').value.trim()} (mot de passe choisi)`],
+    ['Comptes', `un compte par pompier, avec un mot de passe provisoire affiché à la fin`]];
+  $('recap').innerHTML = lignes.map(([k, v]) => `<b>${k}</b><span>${esc(v)}</span>`).join('');
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-retour]')) return aller(etape - 1);
+  const b = e.target.closest('[data-suivant]'); if (!b) return;
+  b.disabled = true;
+  try { await verifications[etape](); message(etape, ''); aller(etape + 1); }
+  catch (err) { message(etape, err.message, true); }
+  finally { b.disabled = false; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'search') {
+    e.preventDefault(); document.querySelector(`.etape[data-etape="${etape}"] [data-suivant]`)?.click();
+  }
+});
+
+/* Étape 6 : téléchargement des adresses, une commune après l'autre */
+async function importerAdresses() {
+  $('imports').innerHTML = communes.map((c, i) => `<div class="import" id="imp-${i}">⏳ ${esc(c.nom)} : en attente</div>`).join('');
+  let echec = false;
+  for (const [i, c] of communes.entries()) {
+    $('imp-' + i).textContent = `⏳ ${c.nom} : téléchargement… (jusqu'à une minute)`;
+    try {
+      const j = await api(`/api/communes/${encodeURIComponent(c.code)}/importer`, {method: 'POST'});
+      $('imp-' + i).textContent = j.retiree ? `— ${c.nom} : aucune adresse dans le périmètre (commune retirée du secteur)`
+        : `✔ ${c.nom} : ${j.ajoutees} adresse(s) ajoutée(s)` + (j.doublons ? `, ${j.doublons} déjà présente(s)` : '')
+          + (j.hors_perimetre ? ` (${j.hors_perimetre} hors du périmètre, ignorées)` : '');
+    } catch (err) {
+      echec = true;
+      $('imp-' + i).textContent = `⚠️ ${c.nom} : ${err.message}`;
+    }
+  }
+  $('secours').hidden = !echec;
+  $('ouvrir').disabled = false;
+}
+$('ouvrir').addEventListener('click', () => { location.href = '/'; });
+function afficherComptesCrees(comptes) {
+  $('comptes-crees').hidden = !comptes.length;
+  $('liste-comptes-crees').innerHTML = comptes.map(c => `<tr><td>${esc(c.nom)}</td><td><code>${esc(c.identifiant)}</code></td><td><code>${esc(c.mot_de_passe)}</code></td></tr>`).join('');
+}
+$('imprimer-comptes').addEventListener('click', () => window.print());
+
+aller(0);
+</script>
+</body>
+</html>
