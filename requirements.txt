@@ -7,5 +7,5 @@ gunicorn>=23,<24
 # Compression des réponses (la liste des adresses passe de plusieurs Mo à quelques centaines de Ko)
 flask-compress>=1.17,<2
 # Chiffrement du mot de passe de la boîte mail (Fernet) et notifications sur le téléphone
-cryptography>=44
+cryptography>=51.0.1
 pywebpush>=2.0,<3
