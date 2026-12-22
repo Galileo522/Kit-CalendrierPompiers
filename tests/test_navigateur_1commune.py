@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, DATA, code_installation, ouvrir, cocher  # noqa: E402
+from navigateur import URL as U, DATA, code_installation, ouvrir, cocher, calme  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 DB = os.path.join(DATA, "calendrier.db")   # la base du serveur de test, lue directement
@@ -56,11 +56,11 @@ async def main():
         ok((await pg.text_content("label:has(input[value=externe]) span")).strip() == "Achat hors de Bourg-Essai", "« Achat hors de Bourg-Essai »")
         await pg.evaluate("onglet('passage')")
         await pg.fill("#recherche", "5 allee des dahlias")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         lib = (await pg.text_content("#resultats .res")).strip()
         ok("·" not in lib, f"libellé sans le nom de la commune (inutile s'il n'y en a qu'une) : « {lib} »")
         await pg.click("#resultats .res")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
 
         # ---------------- Hors ligne ----------------
         await ctx.set_offline(True)              # comme passer en mode avion
@@ -68,19 +68,19 @@ async def main():
         await pg.fill("#montant", "10")
         await cocher(pg, "input[name=paiement][value='espèces']")
         await pg.click("#form-passage button.principal")
-        await pg.wait_for_timeout(800)
+        await calme(pg, 800)
         ok("Pas de réseau" in await pg.text_content("#msg-passage"), "hors ligne : passage gardé sur le téléphone")
 
         await ctx.set_offline(False)             # retour du réseau
         # Le navigateur prévient la page par l'évènement « online » ; on le déclenche
         # nous-mêmes pour ne pas dépendre du délai de détection de Chromium.
         await pg.evaluate("window.dispatchEvent(new Event('online'))")
-        await pg.wait_for_timeout(1500)
+        await calme(pg, 1500)
         n = sqlite3.connect(DB).execute("select count(*) from passages").fetchone()[0]
         ok(n == 1, "retour du réseau : passage envoyé tout seul, une seule fois")
 
         await pg.evaluate("onglet('stats')")
-        await pg.wait_for_timeout(800)
+        await calme(pg, 800)
         ok("taux d'acceptation à Bourg-Essai" in await pg.inner_text("#kpi"), "stats : « taux d'acceptation à Bourg-Essai »")
         ok(not erreurs, f"aucune erreur JavaScript {erreurs}")
         await nav.close()

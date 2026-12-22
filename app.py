@@ -2607,8 +2607,10 @@ def lire_etat_reseau():
 
 
 def tache_reseau():
-    """Téléchargement en arrière-plan ; le résultat est écrit dans ETAT_RESEAU."""
+    """Téléchargement en arrière-plan ; le résultat est écrit dans ETAT_RESEAU. Le verrou est
+    libéré avant d'annoncer la fin : une nouvelle demande est alors acceptée aussitôt."""
     con = sqlite3.connect(DB, timeout=30)
+    fin = {"etat": "ok"}
     try:
         info = telecharger_reseau(con)
         DERNIER_RESEAU[0] = time.time()
@@ -2616,12 +2618,12 @@ def tache_reseau():
                     (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "plan des rues téléchargé",
                      json.dumps({"points": info["noeuds"], "tronçons": info["aretes"]}, ensure_ascii=False), ""))
         con.commit()
-        ecrire_etat_reseau(etat="ok", fin=time.time())
     except Exception as exc:
-        ecrire_etat_reseau(etat="erreur", fin=time.time(), message=str(exc)[:600])
+        fin = {"etat": "erreur", "message": str(exc)[:600]}
     finally:
         con.close()
         VERROU_RESEAU.release()
+        ecrire_etat_reseau(**fin, fin=time.time())
 
 
 @app.get("/api/reseau/info")

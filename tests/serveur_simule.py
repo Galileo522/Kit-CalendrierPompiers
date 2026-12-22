@@ -230,4 +230,10 @@ if __name__ == "__main__":
     # Lancé directement : vrai serveur web, pour les tests dans le navigateur.
     # threaded=True : plusieurs requêtes à la fois (la page en lance plusieurs au départ).
     print(f"Données de ce serveur de test : {A.DATA}")
+    # CAL_RETARD=0.8 : chaque réponse de l'API attend 0,8 s, comme sur une machine lente. Sert à
+    # vérifier que les tests navigateur attendent le bon moment, et pas une durée fixe.
+    retard = float(os.environ.get("CAL_RETARD", "0"))
+    if retard:
+        import time
+        A.app.before_request(lambda: time.sleep(retard) if "/api/" in A.request.path else None)
     A.app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "8001")), threaded=True)

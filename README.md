@@ -10,14 +10,14 @@ fil des portes, et la trésorerie récupère tout dans un fichier Excel.
 
 Pour le moment, il a pour objectif de s'installer sur un **Raspberry Pi** (ou n'importe quel petit serveur Linux) qui appartient à la caserne ou à l'un de ses membres : les données restent chez vous.
 
-Version actuelle : **0.1.0**, une première version encore jeune. Essayez-la avant de l'utiliser
+Version actuelle : **0.1.0**, une première version encore bébé. Essayez-la en local avant de l'utiliser
 pour une vraie tournée ([changements](CHANGELOG.md)).
 
 | Carte | Tableau | Statistiques |
 |---|---|---|
 | ![Carte des adresses, colorées selon le résultat du passage](docs/captures/carte.png) | ![Tableau des rues avec leur avancement](docs/captures/tableau.png) | ![Statistiques de la campagne](docs/captures/stats.png) |
 
-*Captures faites avec des données inventées par IA ; de fait, le fond de carte n'y est pas affiché.*
+*Captures faites avec des données inventées par IA ; de fait, le fond de carte n'y est pas affiché et c'est un peu le chaos.*
 
 ## Voilà ce que fait le logiciel
 

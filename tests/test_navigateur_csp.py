@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, code_installation, ouvrir, cocher  # noqa: E402
+from navigateur import URL as U, code_installation, ouvrir, cocher, calme, jusqua  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 
@@ -60,16 +60,16 @@ async def main():
         await pg.wait_for_selector("#fiche:not([hidden]) [data-fiche=complet]")
         ok(await pg.is_visible("#fiche input[name=f-statut][value=vendu]"), "fiche de l'adresse ouverte sur la carte")
         await pg.click("#fiche [data-fiche=complet]")
-        await pg.wait_for_timeout(600)
+        await calme(pg, 600)
         ok(await pg.evaluate("document.getElementById('sec-passage').classList.contains('actif')"),
            "fiche : « formulaire complet » (sans onclick) → onglet Passage")
         await pg.evaluate("onglet('stats')")
-        await pg.wait_for_timeout(1200)
+        await calme(pg, 1200)
         ok(await pg.evaluate("Object.keys(graphiques).length") > 0, "statistiques : graphiques dessinés (Chart.js local)")
 
         # Reçus : l'administrateur active l'envoi, le champ apparaît dans le formulaire
         await pg.evaluate("onglet('reglages')")
-        await pg.wait_for_timeout(600)
+        await calme(pg, 600)
         await pg.check("#c-actif")
         await pg.fill("#c-serveur", "smtp.invalid")
         await pg.fill("#c-identifiant", "amicale@exemple.fr")
@@ -77,30 +77,30 @@ async def main():
         await pg.fill("#c-expediteur", "amicale@exemple.fr")
         await pg.click("#btn-c-enregistrer")
         await pg.wait_for_load_state("load")
-        await pg.wait_for_timeout(2500)
+        await jusqua(pg, "RECUS_ACTIFS && adresses.length > 0")      # la page se recharge seule
         ok(await pg.locator("#email-recu").count() == 1, "reçus activés : champ « E-mail pour le reçu » dans le formulaire")
         await pg.evaluate("onglet('reglages')")
-        await pg.wait_for_timeout(600)
+        await calme(pg, 600)
         ok("mot de passe est enregistré" in await pg.text_content("#c-mdp-etat")
            and await pg.input_value("#c-mdp") == "", "mot de passe enregistré, jamais réaffiché")
 
         await pg.evaluate("onglet('passage')")
         await pg.evaluate(f"choisir({aid})")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         await cocher(pg, "input[name=statut][value='vendu']")
         await pg.fill("#montant", "10")
         await cocher(pg, "input[name=paiement][value='espèces']")
         await pg.fill("#email-recu", "client@exemple.fr")
         await pg.click("#form-passage button.principal")
-        await pg.wait_for_timeout(2500)
+        await calme(pg, 2500)
         ok("reçu envoyé à client@exemple.fr" in await pg.text_content("#msg-passage"), "message : reçu envoyé")
         # Le serveur d'e-mail « smtp.invalid » n'existe pas : le reçu passe en échec, et ça se voit
-        await pg.wait_for_timeout(1500)
+        await calme(pg, 1500)
         await pg.evaluate(f"choisir({aid})")
-        await pg.wait_for_timeout(1000)
+        await calme(pg, 1000)
         ok(await pg.locator("#historique [title^='Reçu'] use").count() > 0, "historique : icône de suivi du reçu")
         await pg.evaluate("onglet('reglages')")
-        await pg.wait_for_timeout(800)
+        await calme(pg, 800)
         ok("échec" in await pg.inner_text("#liste-recus") or "en attente" in await pg.inner_text("#liste-recus"),
            "Réglages : le reçu apparaît dans la liste, avec son statut")
 

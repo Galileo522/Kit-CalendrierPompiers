@@ -65,10 +65,48 @@ async def ouvrir(p, respecter_csp=False, **options_contexte):
         await ctx.route("https://unpkg.com/**", cdn)
         await ctx.route("https://cdn.jsdelivr.net/**", cdn)
 
+    ctx.on("page", suivre)
+
     # Les tuiles (les images du fond de carte, Plan IGN) ne servent à rien pour les tests :
     # on les bloque, ça va plus vite et on ne sollicite pas la Géoplateforme pour rien.
     await ctx.route("https://data.geopf.fr/**", lambda r: r.abort())
     return nav, ctx
+
+
+EN_COURS = {}                  # page -> requêtes parties, pas encore terminées
+
+
+def suivre(pg):
+    """Compte les requêtes en cours de cette page (voir calme)."""
+    EN_COURS[pg] = set()
+    pg.on("request", lambda r: EN_COURS[pg].add(r))
+    for fin in ("requestfinished", "requestfailed"):
+        pg.on(fin, lambda r: EN_COURS[pg].discard(r))
+
+
+async def calme(pg, ms, maximum=30):
+    """Attend ms millisecondes, PUIS que la page n'ait plus de requête en cours (0,3 s de calme,
+    30 s au plus). Une durée fixe seule ferait échouer les tests sur une machine lente."""
+    await pg.wait_for_timeout(ms)
+    calme_depuis = 0
+    for _ in range(maximum * 10):
+        calme_depuis = 0 if EN_COURS.get(pg) else calme_depuis + 1
+        if calme_depuis >= 3:
+            return
+        await pg.wait_for_timeout(100)
+
+
+async def jusqua(pg, expression, maximum=30):
+    """Attend que l'expression JavaScript soit vraie, même si la page se recharge entre-temps.
+    (wait_for_function est interdit par la CSP du site.) Renvoie False si elle ne l'est jamais."""
+    for _ in range(maximum * 5):
+        try:
+            if await pg.evaluate(expression):
+                return True
+        except Exception:                          # page en train de se recharger
+            pass
+        await pg.wait_for_timeout(200)
+    return False
 
 
 async def cocher(pg, selecteur):

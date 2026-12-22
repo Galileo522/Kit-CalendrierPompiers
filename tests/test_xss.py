@@ -22,7 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, code_installation, ouvrir  # noqa: E402
+from navigateur import URL as U, code_installation, ouvrir, calme  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 P = "<i class=pwn>X</i>"
@@ -81,27 +81,27 @@ async def main():
 
         # Tour de tous les onglets, en ouvrant aussi la fiche et la bulle de la carte
         await pg.goto(U + "/")
-        await pg.wait_for_timeout(1500)
+        await calme(pg, 1500)
         ok(await pg.is_visible("#fenetre-mes-tournees") and "pwn" in await pg.inner_text("#mt-liste")
            and await pg.evaluate("document.querySelectorAll('.pwn').length") == 0,
            "fenêtre « Mes tournées » : noms affichés comme du texte")
         await pg.click("#mt-fermer")
         for o in ["carte", "passage", "tableau", "stats", "adresses", "reglages"]:
             await pg.evaluate(f"onglet('{o}')")
-            await pg.wait_for_timeout(700)
+            await calme(pg, 700)
             if o == "passage":
                 await pg.evaluate(f"choisir({aid})")
-                await pg.wait_for_timeout(700)
+                await calme(pg, 700)
                 await pg.evaluate("document.querySelector('input[name=mode][value=externe]').click()")
-                await pg.wait_for_timeout(400)
+                await calme(pg, 400)
                 await pg.evaluate("document.querySelector('input[name=mode][value=entreprise]').click()")
-                await pg.wait_for_timeout(400)
+                await calme(pg, 400)
                 await pg.evaluate(f"choisirAdresseEntreprise(parId.get({aid})); $('ent-plusieurs').checked = true; majChoixEntreprise()")
-                await pg.wait_for_timeout(300)
+                await calme(pg, 300)
             if o == "tableau":
                 for vue in ["entreprise", "remercier", ""]:
                     await pg.select_option("#f-type", vue)
-                    await pg.wait_for_timeout(600)
+                    await calme(pg, 600)
                     n = await pg.evaluate("document.querySelectorAll('.pwn').length")
                     ok(n == 0, f"tableau, vue « {vue or 'adresses'} » : {n} élément piégé interprété")
                 # Tout déplié, par tournée puis par rue : rues, adresses, logements, entreprises
@@ -109,38 +109,38 @@ async def main():
                     await pg.evaluate(f"""groupeTableau = '{groupe}'; document.getElementById('btn-tout-deplier').click();
                         adresses.forEach(a => ouverts.add('a:' + a.id)); groupesEntreprises().forEach(g => ouverts.add('e:' + g.dernier.id));
                         ouverts.add('h:'); afficherTableau()""")
-                    await pg.wait_for_timeout(600)
+                    await calme(pg, 600)
                     n = await pg.evaluate("document.querySelectorAll('.pwn').length")
                     ok(n == 0 and "pwn" in await pg.inner_text("#tableau-groupes"),
                        f"tableau déplié par {groupe} : {n} élément piégé interprété (texte affiché tel quel)")
             if o == "stats":
-                await pg.wait_for_timeout(800)
+                await calme(pg, 800)
                 await pg.click("#calendrier [data-jour]")
                 await pg.click("#fj-imprimer")
-                await pg.wait_for_timeout(400)
+                await calme(pg, 400)
                 n = await pg.evaluate("document.querySelectorAll('.pwn').length")
                 ok(n == 0 and "pwn" in await pg.inner_text("#impression"),
                    f"bilan du jour et bordereau : {n} élément piégé interprété")
                 await pg.evaluate("fermerImpression(); fermerJour()")
             if o == "adresses":
                 await pg.evaluate("$('filtre-rues').value = ''; afficherRues()")
-                await pg.wait_for_timeout(300)
+                await calme(pg, 300)
             if o == "reglages":
                 await pg.fill("#rgpd-q", "pwn")
                 await pg.click("#btn-rgpd-chercher")
-                await pg.wait_for_timeout(800)
+                await calme(pg, 800)
             if o == "carte":
                 # « ; 0 » : openPopup() renvoie un objet Leaflet que Playwright ne sait pas
                 # renvoyer à Python ; on renvoie 0 à la place.
                 await pg.evaluate(f"carte.setView([46.3183, 3.1977], 19); marqueurs.get({aid}).openPopup(); 0")
-                await pg.wait_for_timeout(700)
+                await calme(pg, 700)
                 await pg.evaluate(f"ouvrirFiche({aid})")
-                await pg.wait_for_timeout(500)
+                await calme(pg, 500)
                 ok(await pg.evaluate("document.querySelectorAll('#fiche .pwn').length") == 0, "fiche de l'adresse : rien d'interprété")
             n = await pg.evaluate("document.querySelectorAll('.pwn').length")
             ok(n == 0, f"onglet « {o} » : {n} élément piégé interprété comme du HTML")
         await pg.evaluate(f"onglet('carte'); $('choix-tournee').value = '{tid}'; $('choix-tournee').dispatchEvent(new Event('change'))")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         ok(await pg.evaluate("document.querySelectorAll('.pwn').length") == 0, "menu des tournées : rien d'interprété")
         await pg.goto(U + "/login")
         ok(await pg.evaluate("document.querySelectorAll('.pwn').length") == 0, "page de connexion : rien d'interprété")

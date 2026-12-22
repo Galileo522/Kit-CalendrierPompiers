@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, code_installation, ouvrir, cocher  # noqa: E402
+from navigateur import URL as U, code_installation, ouvrir, cocher, calme  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 
@@ -92,7 +92,7 @@ async def main():
         await cocher(pg, "input[name=mode][value=secteur]")
         autre = await pg.evaluate(f"adresses.find(a => a.id !== {aid} && a.lat != null && a.voie !== 'Allee des Dahlias').id")
         await pg.evaluate(f"choisir({autre})")
-        await pg.wait_for_timeout(400)
+        await calme(pg, 400)
         await pg.check("#conviviale")
         await cocher(pg, "input[name=statut][value=repasser]")
         await pg.click("#form-passage button.principal")
@@ -113,7 +113,7 @@ async def main():
 
         # ---------- Tournée (l'installateur est administrateur) ----------
         await pg.click("nav button[data-o=adresses]")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         ok(not await pg.evaluate("document.getElementById('tournees-edition').classList.contains('verrouille')"),
            "administrateur : gestion des tournées accessible")
         await pg.fill("#nouvelle-tournee", "Nord")
@@ -132,7 +132,7 @@ async def main():
         ok(await pg.is_visible("#choix-tournee"), "choix de la tournée affiché en haut de l'écran")
         tid = await pg.evaluate("String(tournees[0].id)")
         await pg.select_option("#choix-tournee", tid)
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         visibles = await pg.evaluate("[...marqueurs.values()].filter(m => carte.hasLayer(m)).length")
         ok(visibles == n_dahlias + 1, f"carte : seulement la tournée ({visibles} points sur {total})")
         ok(f"/{n_dahlias + 1} adresses" in await pg.text_content("#resume"), "en-tête : avancement de la tournée")
@@ -145,7 +145,7 @@ async def main():
         ok(await pg.evaluate("[...document.querySelectorAll('#tableau-groupes > .groupe.tournee')].length") == 1,
            "tableau : regroupé par tournée")
         await pg.click("nav button[data-o=stats]")
-        await pg.wait_for_timeout(800)
+        await calme(pg, 800)
         ok(await pg.is_visible("#bloc-stats-tournees") and "Nord" in await pg.text_content("#t-tournees"),
            "statistiques : avancement par tournée")
         await pg.select_option("#choix-tournee", "")
@@ -174,19 +174,19 @@ async def main():
                                                   calendriers=1, montant="10", paiement="carte",
                                                   vendeur="DURAND A")) == 200, "achat hors secteur nommé")
         await pg.click("nav button[data-o=reglages]")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         await pg.fill("#rgpd-q", "06 12 34 56 78")
         await pg.click("#btn-rgpd-chercher")
         ok(await attendre("rgpdTrouves.length === 1"), "recherche par téléphone : 1 élément")
         ok("Hortense" in await pg.inner_text("#rgpd-resultats"), "résultat affiché")
         await pg.click("#btn-rgpd-effacer")
-        ok(await attendre("document.getElementById('msg-rgpd').className === 'msg ok'"), "données effacées")
+        ok(await attendre("document.getElementById('msg-rgpd').textContent.includes('effacé')"), "données effacées")
         await pg.click("#btn-rgpd-chercher")
         ok(await attendre("document.getElementById('msg-rgpd').textContent.startsWith('0 élément')"), "plus rien trouvé")
 
         # ---------- Un simple pompier : réglages réservés invisibles ----------
         await pg.click("nav button[data-o=reglages]")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         await pg.fill("#nouveau-compte", "PETIT C")
         await pg.click("#btn-creer-compte")
         ok(await attendre("document.querySelector('#compte-provisoire code')"), "compte créé, mot de passe provisoire affiché")
@@ -205,15 +205,15 @@ async def main():
         await pg.wait_for_url(U + "/")
         ok(await attendre("typeof adresses !== 'undefined' && adresses.length > 0"), "pompier connecté")
         await pg.click("nav button[data-o=adresses]")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         ok(not await pg.is_visible("#tournees-edition") and not await pg.is_visible("#btn-vider"),
            "pompier : gestion des tournées et « Tout effacer » invisibles")
         await pg.click("nav button[data-o=reglages]")
-        await pg.wait_for_timeout(500)
+        await calme(pg, 500)
         ok(not await pg.is_visible("#bloc-comptes") and await pg.is_visible("#bloc-compte"),
            "pompier : « Mon compte » visible, « Comptes » invisible")
         await pg.click("nav button[data-o=adresses]")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         ok("Nord" in await pg.inner_text("#tournees-resume"), "verrouillé : le résumé des tournées reste visible")
 
         ok(not violations, f"aucune violation de la CSP {violations[:3]}")

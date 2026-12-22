@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, DATA, code_installation, ouvrir, cocher  # noqa: E402
+from navigateur import URL as U, DATA, code_installation, ouvrir, cocher, calme  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿⬀-⯿⏩-⏺️]")
@@ -65,15 +65,15 @@ async def main():
         # ---------- Menu flottant et camion ----------
         x0 = await pg.evaluate("camionX")
         await pg.click("nav button[data-o=stats]")
-        await pg.wait_for_timeout(700)
+        await calme(pg, 700)
         x1, centre = await pg.evaluate("[camionX, (b => b.offsetLeft + b.offsetWidth / 2)(document.querySelector('nav button.actif'))]")
         ok(x1 > x0 and abs(x1 + 17 - centre) < 3, f"le camion roule jusqu'à l'onglet Stats ({x0} → {x1})")
         await pg.click("nav button[data-o=passage]")
-        await pg.wait_for_timeout(700)
+        await calme(pg, 700)
         ok(await pg.evaluate("document.getElementById('camion').classList.contains('gauche')"), "il se retourne pour repartir à gauche")
         for o in ("carte", "passage", "tableau", "stats", "adresses", "reglages"):
             await pg.click(f"nav button[data-o={o}]")
-            await pg.wait_for_timeout(300)
+            await calme(pg, 300)
             texte = await pg.evaluate("document.body.innerText")
             ok(not EMOJI.search(texte), f"onglet {o} : aucun emoji, des icônes au trait ({EMOJI.findall(texte)[:5]})")
 
@@ -100,14 +100,14 @@ async def main():
         with sqlite3.connect(os.path.join(DATA, "calendrier.db")) as b:
             b.execute(f"UPDATE passages SET vendeur='MOREAU B' WHERE adresse_id IN ({','.join(map(str, autres))})")
         await pg.evaluate("charger()")
-        await pg.wait_for_timeout(800)
+        await calme(pg, 800)
 
         # ---------- Tableau : tournées d'abord, ou rues ----------
         await pg.click("nav button[data-o=tableau]")
-        await pg.wait_for_timeout(400)
+        await calme(pg, 400)
         ok(await pg.text_content(".bascule button.actif") == "Tournées", "tableau : les tournées d'abord")
         await pg.click(".bascule button[data-groupe=rue]")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         n_rues = await pg.locator("#tableau-groupes > .groupe").count()
         ok(n_rues > 10, f"tableau par rue : {n_rues} rues")
         await pg.click("#tableau-groupes > .groupe .groupe-tete >> nth=0")
@@ -115,7 +115,7 @@ async def main():
         await pg.reload()
         await attendre("typeof adresses !== 'undefined' && adresses.length > 0")
         await pg.click("nav button[data-o=tableau]")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         ok(await pg.text_content(".bascule button.actif") == "Rues", "le choix « Rues » est retenu sur le téléphone")
 
         # ---------- Statistiques : calendrier, bilan du jour, bordereau ----------

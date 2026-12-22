@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, code_installation, ouvrir  # noqa: E402
+from navigateur import URL as U, code_installation, ouvrir, calme  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 
@@ -35,14 +35,14 @@ async def main():
         await pg.check("input[name=mode-secteur][value=perimetre]")
         ok(not await pg.is_hidden("#carte-perimetre"), "mode « Tracer le périmètre » : carte affichée")
         await pg.click("[data-etape='1'] [data-suivant]")
-        await pg.wait_for_timeout(200)
+        await calme(pg, 200)
         ok("Tracez le périmètre" in await pg.text_content("#msg-1"), "impossible d'avancer sans tracé")
 
         # Centrer la carte sur Bourg-Essai (la recherche ne l'ajoute pas : elle centre)
         await pg.fill("#recherche-commune", "bourg")
         await pg.wait_for_selector("#resultats-communes .res")
         await pg.click("#resultats-communes .res")
-        await pg.wait_for_timeout(400)
+        await calme(pg, 400)
         ok(await pg.evaluate("carte.getZoom()") == 14, "carte centrée sur la commune choisie")
 
         # 4 appuis autour du centre de la carte : un carré d'environ 1 km de côté
@@ -50,12 +50,12 @@ async def main():
         cx, cy = boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2
         for dx, dy in [(-110, -110), (110, -110), (110, 110), (-110, 110)]:
             await pg.mouse.click(cx + dx, cy + dy)
-            await pg.wait_for_timeout(150)
+            await calme(pg, 150)
         ok(await pg.evaluate("points.length") == 4, "4 points posés")
         await pg.click("#pt-annuler")
         ok(await pg.evaluate("points.length") == 3, "« Dernier point » retire le dernier")
         await pg.mouse.click(cx - 110, cy + 110)
-        await pg.wait_for_timeout(150)
+        await calme(pg, 150)
         await pg.click("#pt-valider")
         await pg.wait_for_function("document.getElementById('msg-1').textContent.startsWith('✔')", timeout=10000)
         communes = await pg.evaluate("communes.map(c => c.nom)")

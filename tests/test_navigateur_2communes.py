@@ -25,7 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright  # noqa: E402
-from navigateur import URL as U, code_installation, ouvrir, cocher  # noqa: E402
+from navigateur import URL as U, code_installation, ouvrir, cocher, calme, jusqua  # noqa: E402
 from verif import verifier as ok, bilan  # noqa: E402
 
 
@@ -46,7 +46,7 @@ async def main():
         # Étape 0 : le code d'installation
         await pg.fill("#code", "MAUV-AISC-ODE0")
         await pg.click("[data-etape='0'] [data-suivant]")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         ok("incorrect" in await pg.text_content("#msg-0"), "mauvais code refusé")
         await pg.fill("#code", code_installation())
         await pg.press("#code", "Enter")
@@ -55,7 +55,7 @@ async def main():
 
         # Étape 1 : les communes
         await pg.click("[data-etape='1'] [data-suivant]")
-        await pg.wait_for_timeout(200)
+        await calme(pg, 200)
         ok("au moins une commune" in await pg.text_content("#msg-1"), "impossible d'avancer sans commune")
         for q in ["bourg", "99200"]:          # une recherche par nom, une par code postal
             await pg.fill("#recherche-commune", q)
@@ -67,7 +67,7 @@ async def main():
 
         # Étape 2 : les pompiers (un par ligne)
         await pg.fill("#pompiers", "DUPONT J\nMARTIN C\nLEROY A\nBERNARD S")
-        await pg.wait_for_timeout(100)
+        await calme(pg, 100)
         ok(await pg.text_content("#nb-pompiers") == "4 pompier(s)", "compteur de pompiers")
         await pg.click("[data-etape='2'] [data-suivant]")
 
@@ -84,7 +84,7 @@ async def main():
         await pg.fill("#mdp", "la grande echelle rouge")
         await pg.fill("#mdp2", "la grande echelle rogue")
         await pg.click("[data-etape='4'] [data-suivant]")
-        await pg.wait_for_timeout(200)
+        await calme(pg, 200)
         ok("pas identiques" in await pg.text_content("#msg-4"), "mots de passe différents détectés")
         await pg.fill("#mdp2", "la grande echelle rouge")
         await pg.click("[data-etape='4'] [data-suivant]")
@@ -116,17 +116,17 @@ async def main():
         # Un passage à Val-Fictif, trouvé par la recherche (sans accent, en minuscules)
         await pg.evaluate("onglet('passage')")
         await pg.fill("#recherche", "5 rue de paris")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         lib = await pg.text_content("#resultats .res")
         ok("Val-Fictif" in lib, f"recherche : « {lib.strip()} » (commune affichée)")
         await pg.click("#resultats .res")
-        await pg.wait_for_timeout(300)
+        await calme(pg, 300)
         # force=True : les boutons radio sont cachés derrière de jolis boutons stylés
         await cocher(pg, "input[name=statut][value='vendu']")
         await pg.fill("#montant", "12")
         await cocher(pg, "input[name=paiement][value='virement']")
         await pg.click("#form-passage button.principal")
-        await pg.wait_for_timeout(1200)
+        await calme(pg, 1200)
         m = await pg.text_content("#msg-passage")
         ok(m.startswith("Envoyé"), f"passage enregistré : {m}")
         ok((await pg.text_content("label:has(input[value=secteur]) span")).strip() == "Secteur", "bouton « Secteur » (2 communes)")
@@ -142,9 +142,7 @@ async def main():
         await pg.wait_for_function("document.getElementById('msg-r-communes').textContent.startsWith('Les Ormeaux')")
         ok("20 adresse(s) ajoutée(s)" in await pg.text_content("#msg-r-communes"), "Réglages : Les Ormeaux ajoutée + adresses téléchargées")
         # La page se recharge seule pour afficher la nouvelle commune
-        await pg.wait_for_load_state("load")
-        await pg.wait_for_timeout(2500)
-        ok(await pg.evaluate("COMMUNES.length") == 3, "page rechargée avec 3 communes")
+        ok(await jusqua(pg, "COMMUNES.length === 3 && adresses.length === 2311"), "page rechargée avec 3 communes")
 
         # Arceaux : le téléchargement échoue exprès (voir serveur_simule.py)
         await pg.evaluate("onglet('reglages')")
@@ -152,21 +150,20 @@ async def main():
         await pg.fill("#r-commune-recherche", "arceaux")
         await pg.wait_for_selector("#r-commune-resultats .res")
         await pg.click("#r-commune-resultats .res")
-        await pg.wait_for_timeout(1500)
+        await calme(pg, 1500)
         ok("Téléchargement impossible" in await pg.text_content("#msg-r-communes"), "échec de téléchargement expliqué")
         await pg.goto(U + "/")
         await pg.evaluate("onglet('reglages')")
         await pg.wait_for_selector("#r-communes .commune")
         await pg.click("[data-retirer='98001']")
-        await pg.wait_for_timeout(1500)
-        ok(await pg.evaluate("COMMUNES.length") == 3, "commune vide retirée")
+        ok(await jusqua(pg, "COMMUNES.length === 3 && adresses.length === 2311"), "commune vide retirée")
 
         # Un nouveau pompier : un nouveau compte
         await pg.evaluate("onglet('reglages')")
         await pg.wait_for_selector("#liste-comptes .compte-ligne")
         await pg.fill("#nouveau-compte", "NOUVEAU R")
         await pg.click("#btn-creer-compte")
-        await pg.wait_for_timeout(1200)
+        await calme(pg, 1200)
         ok("nouveau.r" in await pg.inner_text("#compte-provisoire") and "NOUVEAU R" in await pg.inner_text("#liste-comptes"),
            "nouveau compte : identifiant et mot de passe provisoire affichés, compte dans la liste")
 
